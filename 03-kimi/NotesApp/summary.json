@@ -1,0 +1,100 @@
+{
+  "project": {
+    "name": "NotesApp",
+    "framework": "Django 5.0.2 + Django REST Framework 3.14.0",
+    "python_version": "3.10",
+    "database": "SQLite3"
+  },
+  "analysis_summary": {
+    "total_issues": 13,
+    "p0": 5,
+    "p1": 2,
+    "p2": 4,
+    "p3": 2
+  },
+  "critical_findings": [
+    {
+      "type": "数据安全",
+      "issue": "deleteAll 接口删除所有用户数据",
+      "evidence": "deleteAllRecords() 使用 .all().delete() 未按用户过滤",
+      "impact": "任何登录用户可删除全站数据"
+    },
+    {
+      "type": "数据隔离",
+      "issue": "多处接口未验证用户数据归属",
+      "evidence": "getNoteByID, deleteByID, updateNote, getAllVersionsNotes 未校验用户权限",
+      "impact": "用户可访问/修改/删除其他用户数据"
+    },
+    {
+      "type": "数据一致性",
+      "issue": "deleteByID 未清理关联数据",
+      "evidence": "仅删除 Note 记录，未清理 UserNoteModel 和 VersionHistory",
+      "impact": "产生脏数据，数据不一致"
+    },
+    {
+      "type": "逻辑错误",
+      "issue": "空数据判断使用 'is None' 无效",
+      "evidence": "QuerySet 空结果不是 None，导致判断失效",
+      "impact": "查询不存在数据时返回空数组而非错误提示"
+    }
+  ],
+  "readme_consistency": {
+    "status": "存在不一致",
+    "issues": [
+      {
+        "readme_path": "/notes/versions",
+        "actual_path": "/versions",
+        "type": "路径不一致"
+      },
+      {
+        "readme_desc": "删除当前用户的所有笔记",
+        "actual_behavior": "删除所有用户的所有笔记",
+        "type": "行为描述不符"
+      }
+    ]
+  },
+  "data_model": {
+    "tables": ["Note", "VersionHistory", "UserNoteModel"],
+    "design_pattern": "双表存储 + JSON 冗余",
+    "issues": [
+      "Note 表无 user 外键",
+      "VersionHistory.note_id 是 IntegerField 非外键",
+      "UserNoteModel 使用 JSONField 存储笔记副本"
+    ]
+  },
+  "authentication": {
+    "method": "Django Session",
+    "protection": "@login_required 装饰器",
+    "issues": ["API 使用 Session 而非 Token", "部分接口未验证数据归属"]
+  },
+  "version_history": {
+    "implementation": "VersionHistory.notes JSON 数组存储",
+    "issues": [
+      "VersionHistory.version 字段未使用",
+      "查询不按用户过滤",
+      "删除笔记时未清理版本历史"
+    ]
+  },
+  "recommendations": {
+    "p0": [
+      "deleteAll 接口添加用户过滤",
+      "deleteByID 添加用户归属验证",
+      "updateNote 添加用户归属验证",
+      "getNoteByID 修正查询逻辑并添加验证",
+      "getAllVersionsNotes 添加用户过滤"
+    ],
+    "p1": [
+      "修复空数据判断逻辑",
+      "同步删除关联表数据"
+    ],
+    "p2": [
+      "更新 README 文档",
+      "移除未使用字段",
+      "SECRET_KEY 改为环境变量"
+    ],
+    "p3": [
+      "代码清理",
+      "数据模型优化"
+    ]
+  }
+}
